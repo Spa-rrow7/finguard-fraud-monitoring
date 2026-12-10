@@ -1,0 +1,32 @@
+# Данные
+data/
+*.csv
+*.parquet
+
+# Окружение и секреты
+.env
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Docker
+pg_data/
+ch_data/
+
+# Spark
+jars/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Airflow
+airflow/logs/
+airflow/webserver_config.py
+
+# IDE
+.idea/
+.vscode/

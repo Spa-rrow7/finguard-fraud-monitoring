@@ -1,0 +1,161 @@
+# Общая сеть, чтобы все сервисы видели друг друга по именам
+networks:
+  fingard-net:
+    driver: bridge
+
+volumes:
+  pg_data:
+  ch_data:
+  minio_data:
+  grafana_data:
+  kafka_data:
+  zookeeper_data:
+
+services:
+  # 1. PostgreSQL
+  postgres:
+    image: postgres:16-alpine
+    container_name: fingard-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fingard
+      POSTGRES_PASSWORD: fingard_secret
+      POSTGRES_DB: fingard
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d  # Скрипты инициализации таблиц
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fingard -d fingard"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fingard-net
+
+  # 2. Zookeeper + Kafka (Потоковые события)
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: fingard-zookeeper
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+    healthcheck:
+      test: ["CMD-SHELL", "echo ruok | nc localhost 2181 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fingard-net
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: fingard-kafka
+    restart: unless-stopped
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - fingard-net
+
+
+  # 3. ClickHouse (RAW + MART + Quarantine)
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3
+    container_name: fingard-clickhouse
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    ports:
+      - "8123:8123"  # HTTP
+      - "9000:9000"  # Native
+    volumes:
+      - ch_data:/var/lib/clickhouse
+      - ./clickhouse/init:/docker-entrypoint-initdb.d  # DDL для RAW таблиц
+    environment:
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: clickhouse_secret
+      CLICKHOUSE_DB: fingard
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - fingard-net
+
+
+
+  # 4. Grafana (Дашборды антифрода)
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: fingard-grafana
+    restart: unless-stopped
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning  # Автонастройка Data Sources
+    networks:
+      - fingard-net
+    #  Airflow
+  airflow:
+      image: apache/airflow:2.9.1
+      container_name: fingard-airflow
+      restart: unless-stopped
+      depends_on:
+        postgres:
+          condition: service_healthy
+        clickhouse:
+          condition: service_healthy
+      environment:
+        - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+        - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://fingard:fingard_secret@postgres:5432/airflow
+        - AIRFLOW__CORE__LOAD_EXAMPLES=False
+        - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=False
+        - _PIP_ADDITIONAL_REQUIREMENTS=apache-airflow==2.9.1 airflow-clickhouse-plugin==1.3.0
+      volumes:
+        - ./airflow/dags:/opt/airflow/dags
+        - ./scripts/sql:/opt/airflow/sql  # Монтируем папку с SQL
+        - ./airflow/logs:/opt/airflow/logs
+      ports:
+        - "8080:8080"
+      command: >
+        bash -c "airflow db init &&
+                 airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com &&
+                 airflow webserver & airflow scheduler"
+      networks:
+        - fingard-net
+  
