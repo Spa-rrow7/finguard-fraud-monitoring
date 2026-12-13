@@ -1,3 +1,5 @@
+CREATE DATABASE airflow;
+
 -- 1. Таблица клиентов
 CREATE TABLE IF NOT EXISTS clients (
     client_id VARCHAR(50) PRIMARY KEY,

@@ -146,6 +146,8 @@ services:
         - AIRFLOW__CORE__LOAD_EXAMPLES=False
         - AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=False
         - _PIP_ADDITIONAL_REQUIREMENTS=apache-airflow==2.9.1 airflow-clickhouse-plugin==1.3.0
+        - AIRFLOW_CONN_CLICKHOUSE_FINGARD=clickhouse://default:clickhouse_secret@clickhouse:9000/fingard
+        - AIRFLOW_CONN_POSTGRES_FINGARD=postgresql://fingard:fingard_secret@postgres:5432/fingard
       volumes:
         - ./airflow/dags:/opt/airflow/dags
         - ./scripts/sql:/opt/airflow/sql  # Монтируем папку с SQL

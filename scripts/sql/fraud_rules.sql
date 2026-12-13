@@ -26,14 +26,14 @@ FROM (
 WHERE cnt > 10
   AND (transaction_id, 'high_velocity') NOT IN (
       SELECT transaction_id, rule_name FROM fingard.fraud_alerts WHERE rule_name = 'high_velocity'
-  );
-
+  )
+LIMIT 1 BY transaction_id;
 
 -- Правило 2: Резкий рост суммы (Текущая > Средняя за 30 дней * 10)
 INSERT INTO fingard.fraud_alerts (client_id, rule_name, transaction_id, event_datetime, alert_details)
 WITH (
-    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime) - INTERVAL 15 MINUTE)
-    FROM fingard.fraud_alerts WHERE rule_name = 'high_velocity'
+    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime))
+    FROM fingard.fraud_alerts WHERE rule_name = 'large_amount_growth'
 ) AS last_ts
 SELECT
     t.client_id,
@@ -51,14 +51,14 @@ WHERE t.event_datetime >= last_ts
   AND t.amount > (a.avg_30d * 10)
   AND (t.transaction_id, 'large_amount_growth') NOT IN (
       SELECT transaction_id, rule_name FROM fingard.fraud_alerts WHERE rule_name = 'large_amount_growth'
-  );
-
+  )
+LIMIT 1 BY t.transaction_id;
 
 -- Правило 3: Impossible Travel (Смена страны менее чем за 60 минут)
 INSERT INTO fingard.fraud_alerts (client_id, rule_name, transaction_id, event_datetime, alert_details)
 WITH (
-    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime) - INTERVAL 15 MINUTE)
-    FROM fingard.fraud_alerts WHERE rule_name = 'high_velocity'
+    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime) - INTERVAL 1 HOUR)
+    FROM fingard.fraud_alerts WHERE rule_name = 'impossible_travel'
 ) AS last_ts
 SELECT
     client_id,
@@ -82,14 +82,14 @@ WHERE prev_country != ''
   AND dateDiff('minute', prev_datetime, event_datetime) < 60
   AND (transaction_id, 'impossible_travel') NOT IN (
       SELECT transaction_id, rule_name FROM fingard.fraud_alerts WHERE rule_name = 'impossible_travel'
-  );
-
+  )
+LIMIT 1 BY transaction_id;
 
 -- Правило 4: Новое устройство для клиента + Крупная операция
 INSERT INTO fingard.fraud_alerts (client_id, rule_name, transaction_id, event_datetime, alert_details)
 WITH (
-    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime) - INTERVAL 15 MINUTE)
-    FROM fingard.fraud_alerts WHERE rule_name = 'high_velocity'
+    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime))
+    FROM fingard.fraud_alerts WHERE rule_name = 'new_device_large_amount'
 ) AS last_ts
 SELECT
     t.client_id,
@@ -108,14 +108,14 @@ WHERE t.event_datetime >= last_ts
   AND t.event_datetime = d.first_seen
   AND (t.transaction_id, 'new_device_large_amount') NOT IN (
       SELECT transaction_id, rule_name FROM fingard.fraud_alerts WHERE rule_name = 'new_device_large_amount'
-  );
-
+  )
+LIMIT 1 BY t.transaction_id;
 
 -- Правило 5: Card Testing (Мелкий отказ -> Крупный успех)
 INSERT INTO fingard.fraud_alerts (client_id, rule_name, transaction_id, event_datetime, alert_details)
 WITH (
-    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime) - INTERVAL 15 MINUTE)
-    FROM fingard.fraud_alerts WHERE rule_name = 'high_velocity'
+    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime) - INTERVAL 1 HOUR)
+    FROM fingard.fraud_alerts WHERE rule_name = 'card_testing'
 ) AS last_ts
 SELECT
     client_id,
@@ -141,14 +141,14 @@ WHERE status = 'approved'
   AND prev_amount < 1000
   AND (transaction_id, 'card_testing') NOT IN (
       SELECT transaction_id, rule_name FROM fingard.fraud_alerts WHERE rule_name = 'card_testing'
-  );
-
+  )
+LIMIT 1 BY transaction_id;
 
 -- Правило 6: Cash-out (Крупный перевод или снятие)
 INSERT INTO fingard.fraud_alerts (client_id, rule_name, transaction_id, event_datetime, alert_details)
 WITH (
-    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime) - INTERVAL 15 MINUTE)
-    FROM fingard.fraud_alerts WHERE rule_name = 'high_velocity'
+    SELECT if(count() = 0, toDateTime('2000-01-01 00:00:00'), max(event_datetime))
+    FROM fingard.fraud_alerts WHERE rule_name = 'cashout_pattern'
 ) AS last_ts
 SELECT
     client_id,
@@ -162,4 +162,5 @@ WHERE event_datetime >= last_ts
   AND amount > 50000
   AND (transaction_id, 'cashout_pattern') NOT IN (
       SELECT transaction_id, rule_name FROM fingard.fraud_alerts WHERE rule_name = 'cashout_pattern'
-  );
+  )
+LIMIT 1 BY transaction_id;

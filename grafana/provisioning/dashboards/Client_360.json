@@ -24,7 +24,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -77,7 +77,7 @@
         {
           "datasource": {
             "type": "grafana-clickhouse-datasource",
-            "uid": "dg6h5fw8d6c5ce"
+            "uid": "clickhouse-fingard"
           },
           "editorType": "sql",
           "format": 1,
@@ -104,7 +104,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -212,7 +212,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -290,7 +290,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -408,7 +408,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -486,7 +486,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -594,6 +594,6 @@
   "timezone": "browser",
   "title": "Client 360",
   "uid": "ag6j1hfedsf0ga",
-  "version": 9,
+  "version": 2,
   "weekStart": ""
 }

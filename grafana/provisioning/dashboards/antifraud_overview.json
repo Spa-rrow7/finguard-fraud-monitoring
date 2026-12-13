@@ -18,12 +18,12 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 1,
+  "id": 3,
   "links": [],
   "panels": [
     {
       "datasource": {
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -100,7 +100,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -120,7 +120,8 @@
                 "value": 80
               }
             ]
-          }
+          },
+          "unit": "percent"
         },
         "overrides": []
       },
@@ -141,7 +142,7 @@
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "",
+          "fields": "/^Quarantine %$/",
           "values": false
         },
         "showPercentChange": false,
@@ -166,7 +167,7 @@
           },
           "pluginVersion": "4.25.0",
           "queryType": "table",
-          "rawSql": "SELECT round(\r\n    (SELECT count() FROM fingard.quarantine_transactions WHERE $__timeFilter(quarantined_at)) * 100.0 /\r\n    nullIf((SELECT count() FROM fingard.raw_transactions WHERE $__timeFilter(ingestion_datetime)), 0),\r\n2) AS \"Quarantine %\";",
+          "rawSql": "SELECT coalesce(\r\n    round(\r\n        (SELECT count() FROM fingard.quarantine_transactions) * 100.0 /\r\n        nullIf((SELECT count() FROM fingard.raw_transactions), 0),\r\n        2\r\n    ),\r\n    0\r\n) AS \"Quarantine %\";",
           "refId": "A"
         }
       ],
@@ -176,7 +177,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -252,7 +253,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -328,7 +329,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -404,7 +405,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -509,7 +510,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -611,7 +612,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -684,7 +685,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -757,7 +758,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -831,7 +832,7 @@
     {
       "datasource": {
         "type": "grafana-clickhouse-datasource",
-        "uid": "dg6h5fw8d6c5ce"
+        "uid": "clickhouse-fingard"
       },
       "fieldConfig": {
         "defaults": {
@@ -977,6 +978,6 @@
   "timezone": "browser",
   "title": "antifraud",
   "uid": "cg6h6zvqx7ocge",
-  "version": 30,
+  "version": 4,
   "weekStart": ""
 }

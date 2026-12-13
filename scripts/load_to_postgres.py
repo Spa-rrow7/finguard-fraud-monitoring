@@ -2,11 +2,17 @@ import os
 import csv
 import time
 from io import StringIO
+from pathlib import Path
 import pandas as pd
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parent
+DATA_DIR = PROJECT_ROOT / "data"
+
+# Явно грузим .env из корня проекта
+load_dotenv(PROJECT_ROOT / ".env")
 
 DB_USER = os.getenv("DB_USER")
 DB_PASS = os.getenv("DB_PASS")
@@ -45,16 +51,17 @@ def psql_insert_copy(table, conn, keys, data_iter):
 
 
 def load_data():
-    print("Начинаем загрузку данных в PostgreSQL...")
+    print(f"Начинаем загрузку данных в PostgreSQL из {DATA_DIR}...")
 
     for table in tables:
+        file_path = DATA_DIR / f"{table}.csv"
         print(f"Загрузка таблицы: {table}...")
         start_time = time.time()
 
         try:
-            df = pd.read_csv(f"../data/{table}.csv")
+            df = pd.read_csv(file_path)
         except FileNotFoundError:
-            print(f"Файл {table}.csv не найден! Пропускаем.")
+            print(f"Файл {file_path} не найден! Пропускаем.")
             continue
 
         try:

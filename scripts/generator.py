@@ -3,7 +3,10 @@ import uuid
 from datetime import datetime, timedelta
 import pandas as pd
 from faker import Faker
-from scripts.config import *
+try:
+    from scripts.config import *
+except ModuleNotFoundError:
+    from config import *
 
 from pathlib import Path
 
